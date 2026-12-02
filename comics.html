@@ -581,7 +581,7 @@ two personal collections of mine, i believe we can learn a lot when reading and 
 </li>
 <li>
 <label for="cell-execution-count-13ad4136-d9ed-437b-8e96-0a555c812cf1">Execution count</label>
-<input id="cell-execution-count-13ad4136-d9ed-437b-8e96-0a555c812cf1" name="execution_count" readonly="" value="192"/>
+<input id="cell-execution-count-13ad4136-d9ed-437b-8e96-0a555c812cf1" name="execution_count" readonly="" value=""/>
 </li>
 </ol>
 <details open="">
@@ -591,7 +591,7 @@ two personal collections of mine, i believe we can learn a lot when reading and 
 &lt;style class=export&gt;
 style.export {
     &amp; + p ~ * {display: none;}
-}
+}outputs_hidden
 &lt;/style&gt;
 
 &lt;button class=export data-commandlinker-command="notebook:run-cell"&gt;export&lt;/button&gt;
@@ -602,7 +602,7 @@ style.export {
 <span class="o">&lt;</span><span class="n">style</span> <span class="n">class</span><span class="o">=</span><span class="n">export</span><span class="o">&gt;</span>
 <span class="n">style</span><span class="o">.</span><span class="n">export</span> <span class="p">{</span>
     <span class="o">&amp;</span> <span class="o">+</span> <span class="n">p</span> <span class="o">~</span> <span class="o">*</span> <span class="p">{</span><span class="n">display</span><span class="p">:</span> <span class="n">none</span><span class="p">;}</span>
-<span class="p">}</span>
+<span class="p">}</span><span class="n">outputs_hidden</span>
 <span class="o">&lt;/</span><span class="n">style</span><span class="o">&gt;</span>
 
 <span class="o">&lt;</span><span class="n">button</span> <span class="n">class</span><span class="o">=</span><span class="n">export</span> <span class="n">data</span><span class="o">-</span><span class="n">commandlinker</span><span class="o">-</span><span class="n">command</span><span class="o">=</span><span class="s2">"notebook:run-cell"</span><span class="o">&gt;</span><span class="n">export</span><span class="o">&lt;/</span><span class="n">button</span><span class="o">&gt;</span>
@@ -644,21 +644,7 @@ style.export {
 </dialog>
 <ol class="outputs" id="outputs-13ad4136-d9ed-437b-8e96-0a555c812cf1" open="" role="none">
 <li class="output stream">
-<samp class="stream stdout">[2KExported HTML to comics.htmlnment                                                        
-</samp>
-</li>
-<li class="output display_data">
-<ul class="output data" role="none">
-<li class="data output mime-text-html">
-<style class="export">
-style.export {
-    & + p ~ * {display: none;}
-}
-</style>
-<p><button class="export" data-commandlinker-command="notebook:run-cell">export</button></p>
-<pre><code>!pixi run -m ../pixi.toml python utils.py export comics.ipynb</code></pre>
-</li>
-</ul>
+<samp class="stream stdout">[2K[32m⠁[0m activating environment                                                        </samp>
 </li>
 </ol>
 </section>
@@ -2891,7 +2877,7 @@ these thoughts remind of [alan perlis's _epigrams in programming_] idioms:
             }
             img, svg {
                 max-width: 100%;
-                max-height: 80vh;
+                
                 height: auto;
                 border: var(--fg) 1px solid;
             }
@@ -3047,19 +3033,50 @@ these thoughts remind of [alan perlis's _epigrams in programming_] idioms:
                 }
             }
 
-            ol.cells {
-                li.cell>section>form {
-                    position: sticky;
-                    top: 0;
-                    transform: translateX(calc(-1 * var(--margin)));
-                }
-            }
+            
             figure {
                 border: 1px solid var(--accent);
                 padding: 1rem;
                 img, svg {
                     margin-left: auto;
                     margin-right: auto;
+                }
+            }
+
+            @media (max-width: 600px) {
+                :root {
+                    --font-size: 1.125rem;
+                    --line-spacing: 1.5;
+                    --margin: 0.5rem;
+                }
+
+                body {
+                    margin: 0;
+                    overflow-wrap: anywhere;
+                }
+
+                *, *::before, *::after {
+                    box-sizing: border-box;
+                }
+
+                figure, blockquote {
+                    margin-inline: 0;
+                }
+
+                figure {
+                    padding: 0.5rem;
+                }
+
+                footer {
+                    padding-inline: var(--margin);
+                }
+
+                pre, details.headings nav {
+                    overflow-x: auto;
+                }
+
+                iframe {
+                    max-width: 100%;
                 }
             }
         </style>

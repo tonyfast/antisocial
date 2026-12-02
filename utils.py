@@ -27,7 +27,7 @@ def dict2css(style: dict) -> str:
     return dumps(style)
 
 class Exporter(HtmlExporter):
-    template_name = "template.html.j2"
+    template_name = "templates/template.html.j2"
     def markdown2html(self, source):
         from midgy.tangle import get_markdown_it
         md = get_markdown_it()
@@ -115,7 +115,7 @@ def export_notebook(file: str):
     from nbformat import read
     with open(file, "r", encoding="utf-8") as f:
         nb = read(f, as_version=4)
-    exporter = Exporter(template_file = "template.html.j2")
+    exporter = Exporter(template_file = "templates/template.html.j2")
     html, metadata = exporter.from_notebook_node(nb)
     output_file = file.rsplit(".", 1)[0] + ".html"
     with open(output_file, "w", encoding="utf-8") as f:
