@@ -1,0 +1,526 @@
+{% set display_priority = ["text/html", "text/markdown", "image/png", "image/jpeg", "text/plain", "application/json"] %}
+<!DOCTYPE html>
+<html lang="en" class="dark">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ nb.metadata.get('title', 'Notebook') }}</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="preload"
+              href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap"
+              as="style">
+        <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap"
+              rel="stylesheet">
+        <link rel="preload"
+              href="https://cdn.jsdelivr.net/gh/dreamRs/luciole@master/inst/assets/fonts/Luciole-Regular.ttf"
+              as="font"
+              type="font/ttf"
+              crossorigin>
+        <style>
+            @font-face {
+                font-family: Luciole;
+                src: url("https://cdn.jsdelivr.net/gh/dreamRs/luciole@master/inst/assets/fonts/Luciole-Regular.ttf") format("truetype");
+                font-style: normal;
+                font-weight: 400;
+                font-display: swap;
+            }
+        </style>
+        <style>{{ highlight_css }}</style>
+    </head>
+    <body id="top" class="">
+        <header>
+            <nav class="nv skip">
+                <ol class="nv skip">
+                    <li><a href="#main">Skip to notebook</a></li>
+                    <li><a href="#bottom">Skip to bottom</a></li>
+                    <li><button type="button"
+                    aria-controls="nb-metadata"
+                    onclick="openDialogs(event)">Metadata</button></li>
+                </ol>
+            </nav>
+            
+        </header>
+        <form method="dialog">
+            <dialog id="nb-metadata" aria-label="Notebook metadata">
+                
+                    <pre><code>{{ nb.metadata | tojson(indent=2) }}</code></pre>
+                    <button>Close</button>
+            </dialog>
+        </form>
+        
+        <main id="main">
+            <form class="nb" id="notebook">
+                <details class="headings" id="heading-navigation" role="list">
+                    <summary role="listitem">navigation</summary>
+                    <nav>
+                        <table class="details" role="list">
+                            <thead aria-hidden="true">
+                                <tr>
+                                    <th id="__id">id</th>
+                                    <th>cell</th>
+                                    <th>level</th>
+                                    <th>heading</th>
+                                    <th>lines of code</th>
+                                    <th>tags</th>
+                                </tr>
+                            </thead>
+                            <tbody role="presentation">
+                            {% for cell in nb.cells %}
+                                <tr role="listitem">
+                                    <th class="id"><input name="id"
+                                            value="{{ cell.id | e }}"
+                                            aria-labelledby="__id"
+                                            readonly></th>
+                                    <td class="index"><a href="#{{ (cell.id ~ '') | urlencode }}">{{ loop.index }}</a></td>
+                                    <td class="level"></td>
+                                    <td class="heading"></td>
+                                    <td class="loc">{{ cell.source.count("\n") + 1 }}</td>
+                                    <td class="tags">{{ cell.metadata.tags | join(", ") if cell.metadata.tags is defined else "" }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </nav>
+                </details>
+            </form>
+            
+            <ol class="cells">
+                {%- for cell in nb.cells %}
+                    {%- set source = cell.source if cell.source is string else cell.source | join("") %}
+                    {% set loc = source.count("\n") + 1 %}
+                    {%- set cell_id = 'id="' ~ (cell.id | e) ~ '"' if cell.id else "" %}
+                    {% set tags = cell.metadata.tags if cell.metadata.tags is defined else [] %}
+                    {% set _ = tags.append(cell.cell_type) %}
+                    {% if cell.metadata.scrolled is defined and cell.metadata.scrolled %}
+                        {% set _ = tags.append("scrolled") %}
+                    {% endif %}
+                    {% set magic = source | has_magic if 'has_magic' is filter else False %}
+                    {% if magic %}
+                        {% set tags = tags + ["magic", magic] %}
+                    {% endif %}
+                    {% if cell.cell_type == "markdown" %}
+                        {% set outputs = [{ "output_type": "display_data", "data": {"text/html": cell.source | markdown2html if 'markdown2html' is filter else cell.source }}] %}
+                    {% else %}
+                        {% set outputs = cell.outputs if cell.outputs is defined else [] %}
+                    {% endif %}
+                    {% set style = cell.metadata.get("style") %}
+                    
+                    <li class="cell {{ tags | join(' ') | e }}" id="cell-{{ cell.id | e }}">
+                        {% if style %}
+                            <style>
+                                {{ {"#cell-" + (cell.id | e) + "" : style} | dict2css | e }}
+                            </style>
+                        {% endif %}
+                        <section class="cell" id="cell-region-{{ cell.id | e }}">
+                            <form class="cell" {{ cell_id }} id="cell-{{ cell.id | default('') | e }}">
+                                <ol class="cell toolbar" role="none">
+                                    <li><a class="index"
+                                           id="cell-index-{{ cell.id | e }}"
+                                           href="#cell-index-{{ cell.id | e }}">{{ loop.index }}</a></li>
+                                    <li>
+                                        <input type="radio" name="current" form="notebook" value="{{ cell.id }}">
+                                    </li>
+                                    <li>
+                                        <input type="checkbox" name="selected" form="notebook" value="{{ cell.id }}">
+                                    </li>
+                                    <li>
+                                        <label for="cell-id-{{ cell.id | e }}">ID</label>
+                                        <input id="cell-id-{{ cell.id | e }}"
+                                               name="id"
+                                               value="{{ cell.id | default('') | e }}"
+                                               readonly>
+                                    </li>
+                                    <li>
+                                        <label for="cell-type-{{ cell.id | e }}">Cell type</label>
+                                        <input id="cell-type-{{ cell.id | e }}"
+                                               name="cell_type"
+                                               value="{{ cell.cell_type | e }}"
+                                               readonly>
+                                    </li>
+                                    <li>
+                                        <label for="cell-execution-count-{{ cell.id | e }}">Execution count</label>
+                                        <input id="cell-execution-count-{{ cell.id | e }}"
+                                               name="execution_count"
+                                               value="{{ cell.execution_count if cell.execution_count is defined and cell.execution_count is not none else '' }}"
+                                               readonly>
+                                    </li>
+                                </ol>
+                                {% set source_open = "" if cell.metadata.source_hidden is false else " open" %}
+                                <details{{ source_open }}>
+                                    <summary id="cell-source-label-{{ cell.id | e }}">source</summary>
+                                    <textarea rows="{{ loc }}" class="source" name="source" aria-labelledby="cell-source-label-{{ cell.id | e }}">
+{{ source | e }}</textarea>
+                                    <output class="code highlight" role="none">
+                                        <pre><code>{{ source | highlight_code }}</code></pre>
+                                    </output>
+                                </details>
+                                <ol class="edit toolbar" role="toolbar">
+                                    <li>
+                                        <button type="submit"class="toggle-source">Run</button>
+                                    </li>
+                                    <li>
+                                        <button type="dialog" class="toggle-metadata">Metadata</button>
+                                    </li>
+                                    <li>
+                                        <button type="dialog"
+                                                aria-controls="cell-region-{{ cell.id | e }}">expand</button>
+                                    </li>
+                                </ol>
+                                {% set execution = cell.metadata.execution | default({}) %}
+                                {% set execution_fields = [('iopub.status.busy', 'Kernel busy'), ('iopub.execute_input', 'Execute input'), ('shell.execute_reply', 'Execute reply'), ('iopub.status.idle', 'Kernel idle')] %}
+                                <ol class="info" aria-label="Cell execution timestamps" role="none">
+                                    {% for key, label in execution_fields %}
+                                        {% if key in execution %}
+                                            <li>
+                                                <label>{{ label }}</label><time datetime="{{ execution[key] | e }}">{{ execution[key] | e }}</time>
+                                            </li>
+                                        {% endif %}
+                                    {% endfor %}
+                                </ol>
+                            </form>
+                            <dialog class="metadata">
+                                <pre>{{ cell.metadata | tojson(indent=2) }}</pre>
+                            </dialog>
+                            {% set outputs_open = "" if cell.metadata.outputs_hidden is false else " open" %}
+                            {% if not outputs_open %}
+                                {% if not cell.metadata.collapsed %}
+                                    {% set outputs_open = " open" %}
+                                {% endif %}
+                            {% endif %}
+                            <ol class="outputs"{{ outputs_open }} role="none"
+                                id="outputs-{{ cell.id | default('') | e }}">
+                                {%- for out in outputs %}
+                                    <li class="output {{ out.output_type }}">
+                                        {%- if out.output_type == "stream" %}
+                                            <samp class="stream {{ out.name }}">{{ out.text if out.text is string else out.text | ansi2html | join("")  }}</samp>
+                                        {%- elif out.output_type in ("display_data", "execute_result") %}
+                                            {%- set data = out.data %}
+                                            {% set priority = [] %}
+                                            {% for mime in display_priority %}
+                                                {% if mime in data %}
+                                                    {% set _ = priority.append(mime) %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            {% for mime in data %}
+                                                {% if mime not in priority %}
+                                                    {% set _ = priority.append(mime) %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            <ul class="output data" role="none">
+                                                {% for mime in priority %}
+                                                    <li class="data output mime-{{ mime | replace('/', '-') }}">
+                                                        {%- if "text/html" == mime %}
+                                                            {{ data["text/html"] if data["text/html"] is string else data["text/html"] | join("") }}
+                                                        {%- elif "text/markdown" == mime %}
+                                                            {%- set markdown_source = data["text/markdown"] if data["text/markdown"] is string else data["text/markdown"] | join("") %}
+                                                            {% if "text/html" in data %}
+                                                                {{ data["text/html"] if data["text/html"] is string else data["text/html"] | join("") }}
+                                                            {% else %}
+                                                                {{ markdown_source | markdown2html if 'markdown2html' is filter else markdown_source }}
+                                                            {% endif %}
+                                                        {%- elif "image/png" == mime %}
+                                                            <img alt=""
+                                                                 src="data:image/png;base64,{{ data['image/png'] | trim }}">
+                                                        {%- elif "image/jpeg" == mime %}
+                                                            <img alt=""
+                                                                 src="data:image/jpeg;base64,{{ data['image/jpeg'] | trim }}">
+                                                        {%- elif "image/svg+xml" == mime %}
+                                                            {{ data["image/svg+xml"] if data["image/svg+xml"] is string else data["image/svg+xml"] | join("") }}
+                                                        {%- elif "text/plain" == mime %}
+                                                            <pre>{{ data["text/plain"] if data["text/plain"] is string else data["text/plain"] | join("") }}</pre>
+                                                        {% else %}
+                                                            <script type="{{ mime }}" class="output">{{ data[mime] if data[mime] is string else data[mime] | join("") }}</script>
+                                                        {%- endif %}
+                                                    </li>
+                                                {% endfor %}
+                                            </ul>
+                                        {%- elif out.output_type == "error" %}
+                                            <samp class="error {{ out.ename | e }} {{ out.evalue | e }}">{{ out.ename }}: {{ out.evalue }}
+{{ out.traceback | join("\n") | ansi2html }}</samp>
+                                        {%- endif %}
+                                    </li>
+                                {%- endfor %}
+                            </ol>
+                        </section>
+                    </li>
+                {%- endfor %}
+            </ol>
+        </main>
+        <footer id="bottom">
+            <p>Notebook format: nbformat {{ nb.nbformat }}.{{ nb.nbformat_minor }}</p>
+            <a href="#top">Back to top</a>
+        </footer>
+        <script>
+            function openDialogs(event) {
+                const trigger = event.currentTarget;
+                for (const dialog of trigger.ariaControlsElements) {
+                    if (dialog instanceof HTMLDialogElement && !dialog.open) {
+                        dialog.showModal();
+                    }
+                }
+            }
+        </script>
+        <style>
+        
+            :root {
+                --scrolled-height: 400px; /* Example value for scrolled output height */
+                --font-size: 1.75rem; /* Example value for font size */
+                --light: white;
+                --dark: rgba(0, 0, 0, .9);
+                --fg: var(--dark);
+                --bg: var(--light);
+                --accent: red;
+                --shadow-color: yellow;
+                --margin: 5ch;
+                --line-spacing: 2; /* Example value for line spacing */
+                --letter-spacing: normal; /* Example value for letter spacing */
+                --focus-width: 3px; /* Example value for focus outline width */
+            }
+            .bg{
+                background-color: var(--bg);
+
+            }
+            img, svg {
+                max-width: 100%;
+                max-height: 80vh;
+                height: auto;
+                border: var(--fg) 1px solid;
+            }
+            html {
+                font-family: 'Atkinson Hyperlegible', sans-serif;
+                font-size: var(--font-size);
+                textarea, button, input {
+                    font-family: inherit;
+                    font-size: inherit;
+                    color: inherit;
+                    background-color: inherit;
+                }
+                background-color: var(--bg);
+                
+
+                color: var(--fg);
+                body {
+                    letter-spacing: var(--letter-spacing);
+                    line-height: var(--line-spacing);
+                    > header, li.data.output, details.headings, form.cell {
+                        padding-left: var(--margin);
+                        padding-right: var(--margin);
+                    }
+                    
+                    &.wide ol.cells {
+                        width: max-content;
+                    }
+                }
+                
+            }
+            .dark {
+                --fg: var(--light);
+                --bg: var(--dark);
+                a {
+                    filter: invert(1);
+                }
+            }
+
+            ol.outputs {
+                overflow-x: auto;
+                .scrolled {
+                    max-height: var(--scrolled-height);
+                    overflow-y: auto;
+                }
+            }
+            
+            li.data > p::first-letter {
+                font-size: 3em;
+                float: inline-start;
+                text-transform: uppercase;
+                padding-block-start: .1em;
+                margin-inline-end: .1em;
+                -webkit-text-stroke: var(--accent);
+                -webkit-text-stroke-width: calc(var(--font-size) * 4 / 72);
+            }
+
+
+            li.cell:not(:last-child) {
+                margin-bottom: 1em; /* Example spacing between cells */
+            }
+
+            textarea.source {
+                width: 100%;
+            }
+            
+            ol.edit.toolbar,
+            output.code.highlight,
+            li.cell.markdown form.cell>details,
+            li.cell.magic.html form.cell>details,
+            ol.info,
+            ol.toolbar>li~*,
+            nav.cells>ol>li>input {
+                display: none;
+            }
+
+            ol.cells,
+            ol.outputs,
+            ol.toolbar,
+            ol.skip,
+            ul.output.data,
+            nav.cells>ol {
+                list-style: none;
+                padding-left: 0;
+            }
+
+            nav.cells>ol {
+                display: flex;
+                & > li {
+                    margin-right: 0.5ch;
+                }
+            }
+
+            .sr-only, .nv:not(:focus-within):not(:active) {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                padding: 0;
+                margin: -1px;
+                overflow: hidden;
+                clip: rect(0, 0, 0, 0);
+                border: 0;
+            }
+
+            :focus-visible, .focusin:focus-within {
+                outline: var(--focus-width) solid var(--accent);
+                box-shadow: 0 0 0 calc(2 * var(--focus-width)) var(--bg);
+            }
+        </style>
+        {# <style>
+            @font-face {
+            font-family: 'AMS Euler';
+            src: url('https://jsdelivr.net') format('opentype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+            }
+            .euler {
+                font-family: 'AMS Euler', serif;
+            }
+        </style> #}
+        <style>
+
+            @import url('https://fonts.cdnfonts.com/css/komika');
+            @import url('https://fonts.cdnfonts.com/css/times-new-roman');
+            @import url('https://fonts.googleapis.com/css2?family=Uncial+Antiqua&display=swap');
+            @import url('https://cdn.jsdelivr.net/npm/computer-modern@0.1.3/index.css');
+            @import url('https://fonts.cdnfonts.com/css/palatino');
+
+            .palatino {
+            font-family: 'Palatino', 'Palatino Linotype', 'Book Antiqua', Palatino, serif;
+            }
+
+            .luciole {
+                font-family: 'Luciole', serif;
+            }
+            .comic {
+                font-family: 'Komika', sans-serif;
+            }
+            .roman {
+                font-family: 'Times New Roman', sans-serif;
+            }
+            .uncial {
+                font-family: 'Uncial Antiqua', cursive;
+            }
+            .computer-modern {
+                font-family: 'Computer Modern', serif;
+            }
+            h1, h2 {
+                text-transform: uppercase;
+            }
+            h1, h2,h3, h4, h5, h6 {
+                --s: 3px;   /* the thickness */
+                --c: red;   /* the color */
+                --w: 100vw; /* the width */
+                --g: 10px;  /* the gap */
+                -webkit-text-stroke: var(--fg);
+                -webkit-text-stroke-width: calc(var(--font-size) * 4 / 72);
+                border-image: 
+                    conic-gradient(var(--accent) 0 0) fill 0//0 100vw;
+            }
+            
+            table.details[role=list] {
+                thead, th.id, td.loc, td.tags {
+                    display: none;
+                }
+            }
+
+            {# ol.cells {
+                li.cell>section>form {
+                    position: sticky;
+                    top: 0;
+                    transform: translateX(calc(-1 * var(--margin)));
+                }
+            } #}
+            figure {
+                border: 1px solid var(--accent);
+                padding: 1rem;
+                img, svg {
+                    margin-left: auto;
+                    margin-right: auto;
+                }
+            }
+
+            @media (max-width: 600px) {
+                :root {
+                    --font-size: 1.125rem;
+                    --line-spacing: 1.5;
+                    --margin: 0.5rem;
+                }
+
+                body {
+                    margin: 0;
+                    overflow-wrap: anywhere;
+                }
+
+                *, *::before, *::after {
+                    box-sizing: border-box;
+                }
+
+                figure, blockquote {
+                    margin-inline: 0;
+                }
+
+                figure {
+                    padding: 0.5rem;
+                }
+
+                footer {
+                    padding-inline: var(--margin);
+                }
+
+                pre, details.headings nav {
+                    overflow-x: auto;
+                }
+
+                iframe {
+                    max-width: 100%;
+                }
+            }
+        </style>
+        <style></style>
+        <script>
+            function setYouTubeTime(event, autoPlay = true) {
+                // 1. Seek to the specific timestamp (in seconds)
+                var seconds = new Number(event.currentTarget.dataset.t);
+                var iframe = event.currentTarget.ariaControlsElements.forEach(
+                    (iframe) = > 
+                        iframe.contentWindow.postMessage(
+                            JSON.stringify({
+                            event: 'command',
+                            func: 'seekTo',
+                            args: [seconds, true] // [seconds, allowSeekAhead]
+                            }),
+                            'https://www.youtube.com'
+                        )
+                );
+            }
+        </script>        
+    </body>
+</html>
