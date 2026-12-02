@@ -504,7 +504,11 @@
                 }
             }
         </style>
-        <style></style>
+        <style>
+            iframe[src^="https://codepen"] {
+                resize: both;
+            }
+        </style>
         <script>
             function setYouTubeTime(event, autoPlay = true) {
                 // 1. Seek to the specific timestamp (in seconds)

@@ -26,12 +26,21 @@ def dict2css(style: dict) -> str:
     from dict2css import dumps
     return dumps(style)
 
+def prepare_href_src_for_github(soup):
+    for tag in soup.find_all(["a", "img"], href=True):
+        if tag.name == "a" and tag["href"].startswith("/"):
+            tag["href"] = "{{site.baseurl}}" + tag["href"]
+        if tag.name == "img" and tag["src"].startswith("/"):
+            tag["src"] = "https://github.com" + tag["src"]
+
 class Exporter(HtmlExporter):
     template_name = "templates/template.html.j2"
+
     def markdown2html(self, source):
         from midgy.tangle import get_markdown_it
         md = get_markdown_it()
         return md.render(source)
+
 
     def from_notebook_node(self, nb, resources=None, **kw):   
         self.environment.filters.update(has_magic=has_magic, dict2css=dict2css, ansi2html=ansi2html)
@@ -103,7 +112,22 @@ class Exporter(HtmlExporter):
 
         # if headings:
         #     soup.select_one("details.headings")["open"] = "open"
-        return str(soup), metadata
+        prepare_href_src_for_github(soup)
+        return "---\n" + "{" + "}\n---\n" + str(soup), metadata
+
+@app.command("serve")
+def serve_directory(directory: str = "."):
+    """a flask app, that serves files from a directory with jinja templates"""
+    from flask import Flask, send_from_directory, render_template
+    from jinja_frontmatter import YAMLFrontmatterExtension  
+    app = Flask(__name__, template_folder=directory)
+    app.jinja_env.add_extension(YAMLFrontmatterExtension)
+    @app.route("/<path:filename>")
+    def serve_file(filename):
+        if filename.endswith(".html"):
+            return render_template(filename, directory=directory, filename=filename, site=dict(baseurl="antisocial"))
+        return send_from_directory(directory, filename)
+    app.run(debug=True)
 
 @app.command("export")
 def export_notebook(file: str):
