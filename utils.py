@@ -112,7 +112,9 @@ class Exporter(HtmlExporter):
 
         # if headings:
         #     soup.select_one("details.headings")["open"] = "open"
-        prepare_href_src_for_github(soup)
+        # prepare_href_src_for_github(soup)
+        return str(soup), metadata
+
         return "---\n" + "{" + "}\n---\n" + str(soup), metadata
 
 @app.command("serve")
